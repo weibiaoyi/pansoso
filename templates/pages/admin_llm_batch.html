@@ -1,0 +1,117 @@
+{{define "content"}}
+<div class="admin">
+  <div class="admin-bar">
+    <h1>AI 批量生成</h1>
+    <div class="admin-links">
+      <a href="/admin/llm">大模型配置</a>
+      <a href="/admin/resources">资源列表</a>
+    </div>
+  </div>
+  <p class="muted">批量调用大模型为资源生成 SEO 信息（标题/描述/关键词）、摘要并按策略应用分类建议。任务在后台异步执行，本页实时显示进度，可随时离开，但重启服务会中断任务。</p>
+
+  <div class="admin-card">
+    <h2>任务设置</h2>
+    <form id="batchForm" class="edit-form">
+      <div class="edit-grid">
+        <label>生成范围
+          <select name="scope">
+            <option value="missing" selected>仅 SEO 未生成的资源（推荐）</option>
+            <option value="all">全部重新生成（覆盖已有 SEO）</option>
+          </select>
+        </label>
+        <label>本次处理数量（1-{{.MaxLimit}}，受 API 限速影响每条约需数秒）
+          <input type="number" name="limit" value="50" min="1" max="{{.MaxLimit}}">
+        </label>
+      </div>
+      <label>分类应用策略
+        <select name="cat_mode">
+          <option value="0">不修改分类</option>
+          <option value="1" selected>仅未分类资源应用 AI 分类（推荐）</option>
+          <option value="2">所有资源应用 AI 分类（覆盖人工设置，慎选）</option>
+        </select>
+      </label>
+      <p class="muted">落库规则：SEO 三字段仅在生成结果非空时写入；摘要仅在原值为空时回填；AI 标签与现有标签合并且自动创建不存在的标签；死链与下架资源不处理。</p>
+      <div class="form-ops">
+        <button type="button" id="batchStartBtn">开始生成</button>
+        <span id="batchStartMsg" class="muted"></span>
+      </div>
+    </form>
+  </div>
+
+  <div class="admin-card">
+    <h2>任务进度</h2>
+    <p id="batchStateText" class="muted">空闲</p>
+    <div class="progress"><div id="batchBar" style="width:0%"></div></div>
+    <p id="batchStat" class="muted"></p>
+    <div id="batchErrors"></div>
+  </div>
+</div>
+<script>
+(function () {
+  var timer = null;
+  var stateText = document.getElementById('batchStateText');
+  var bar = document.getElementById('batchBar');
+  var stat = document.getElementById('batchStat');
+  var errBox = document.getElementById('batchErrors');
+
+  function render(j) {
+    var total = j.total || 0, done = j.done || 0;
+    var pct = total > 0 ? Math.round(done * 100 / total) : 0;
+    bar.style.width = pct + '%';
+    stat.textContent = '进度 ' + done + ' / ' + total + '（成功 ' + (j.ok || 0) + '，失败 ' + (j.fail || 0) + '）';
+    if (j.running) {
+      stateText.textContent = '生成中…' + (j.started_at ? '（开始于 ' + j.started_at + '）' : '');
+      stateText.className = 'muted';
+    } else if (total > 0 && done >= total) {
+      stateText.textContent = '已完成，耗时 ' + (j.finished_at || '-');
+      stateText.className = 'admin-msg ok';
+    } else if (total > 0) {
+      stateText.textContent = '已停止（剩余未处理）';
+      stateText.className = 'admin-msg err';
+    } else {
+      stateText.textContent = '空闲';
+      stateText.className = 'muted';
+    }
+    errBox.innerHTML = '';
+    if (j.errors && j.errors.length) {
+      var ul = document.createElement('ul');
+      ul.className = 'batch-err-list';
+      j.errors.forEach(function (e) {
+        var li = document.createElement('li');
+        li.textContent = e;
+        ul.appendChild(li);
+      });
+      errBox.appendChild(ul);
+    }
+  }
+
+  function poll() {
+    fetch('/admin/llm/batch/status').then(function (r) { return r.json(); }).then(function (j) {
+      render(j);
+      if (j.running) { timer = setTimeout(poll, 2000); } else { timer = null; }
+    }).catch(function () { timer = setTimeout(poll, 5000); });
+  }
+
+  function startPolling() { if (timer === null) poll(); }
+
+  var btn = document.getElementById('batchStartBtn');
+  var msg = document.getElementById('batchStartMsg');
+  btn.addEventListener('click', function () {
+    var body = new URLSearchParams(new FormData(document.getElementById('batchForm')));
+    btn.disabled = true; btn.textContent = '启动中…';
+    msg.textContent = ''; msg.className = 'muted';
+    fetch('/admin/llm/batch/start', { method: 'POST', body: body })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) { msg.textContent = j.msg; msg.className = 'admin-msg err'; return; }
+        msg.textContent = j.msg; msg.className = 'admin-msg ok';
+        startPolling();
+      })
+      .catch(function () { msg.textContent = '请求失败，请稍后再试'; msg.className = 'admin-msg err'; })
+      .finally(function () { btn.disabled = false; btn.textContent = '开始生成'; });
+  });
+
+  startPolling(); // 刷新页面后若任务仍在执行，恢复进度显示
+})();
+</script>
+{{end}}

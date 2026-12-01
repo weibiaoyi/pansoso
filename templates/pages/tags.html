@@ -1,0 +1,38 @@
+{{define "content"}}
+{{template "breadcrumb" .}}
+<div class="panel tags-panel">
+  <div class="tags-head">
+    <div>
+      <h1 class="tags-title">热门标签</h1>
+      <p class="muted">按资源数量排序，数字为该标签下的资源数{{if gt .TotalPages 1}}，第 {{.Page}} / {{.TotalPages}} 页{{end}}。</p>
+    </div>
+    <span class="tags-badge">共 {{.Total}} 个标签</span>
+  </div>
+
+  {{if .TopTags}}
+  <section class="tags-sec">
+    <h2 class="tags-sec-title">热度排行</h2>
+    <div class="tag-rank">
+      {{range .TopTags}}<a class="tag-rank-item" href="/tag/{{.Name}}">{{.Name}}<b>{{.Count}}</b></a>{{end}}
+    </div>
+  </section>
+  {{end}}
+
+  <section class="tags-sec">
+    <h2 class="tags-sec-title">全部标签</h2>
+    {{if .TagList}}
+    <div class="tag-cloud">
+      {{range .TagList}}<a class="tag-cell" href="/tag/{{.Name}}" title="{{.Name}}"><span class="tag-name">{{.Name}}</span><b>{{.Count}}</b></a>{{end}}
+    </div>
+    {{else}}<p class="empty">暂无标签</p>{{end}}
+  </section>
+</div>
+
+{{if gt .TotalPages 1}}
+<nav class="pagination">
+  {{if gt .Page 1}}<a href="/tags/page/{{sub .Page 1}}">上一页</a>{{end}}
+  <span class="cur">{{.Page}} / {{.TotalPages}}</span>
+  {{if lt .Page .TotalPages}}<a href="/tags/page/{{add .Page 1}}">下一页</a>{{end}}
+</nav>
+{{end}}
+{{end}}

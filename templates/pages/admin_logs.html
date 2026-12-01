@@ -1,0 +1,23 @@
+{{define "content"}}
+<div class="admin">
+  <div class="admin-bar"><h1>提交接口日志</h1></div>
+  <p class="muted">爬虫提交调用记录（验证爬虫工作是否正常的唯一窗口）</p>
+  {{if .Logs}}
+  <table class="admin-table">
+    <tr><th>时间</th><th>提交</th><th>新建</th><th>更新</th><th>去重</th><th>失败</th><th>错误摘要</th></tr>
+    {{range .Logs}}
+    <tr>
+      <td>{{.CreatedAt.Format "01-02 15:04"}}</td>
+      <td>{{.Total}}</td>
+      <td>{{.Created}}</td>
+      <td>{{.Updated}}</td>
+      <td>{{.Duplicated}}</td>
+      <td>{{if .Errors}}<span class="dead">{{.Errors}}</span>{{else}}0{{end}}</td>
+      <td class="t-err">{{.ErrorDetail}}</td>
+    </tr>
+    {{end}}
+  </table>
+  {{else}}<p class="empty">暂无提交记录</p>{{end}}
+  {{template "admin_pagination" .}}
+</div>
+{{end}}

@@ -1,0 +1,128 @@
+{{define "content"}}
+<div class="admin">
+  <div class="admin-bar">
+    <h1>{{if .IsNew}}新增资源{{else}}编辑资源 #{{.Res.ID}}{{end}}</h1>
+    <div class="admin-links"><a href="{{.Back}}">返回列表</a>{{if not .IsNew}} <a href="/doc/{{.Res.ID}}.html" target="_blank">前台预览</a>{{end}}</div>
+  </div>
+  {{if not .IsNew}}<p class="muted">当前状态：{{if eq .Res.Status 1}}正常{{else if eq .Res.Status 2}}待审核{{else if eq .Res.Status 0}}下架{{else}}死链{{end}}。网盘链接、提取码与状态可直接修改；分享 ID 为空的资源不参与爬虫去重与死链回写。SEO 字段留空则前台自动生成。</p>{{else}}<p class="muted">带 * 项必填。分享 ID 通常留空（仅与爬虫去重相关）；状态默认直接上架。</p>{{end}}
+  <div class="admin-card">
+    <form method="post" action="{{if .IsNew}}/admin/resources/new{{else}}/admin/resources/edit/{{.Res.ID}}{{end}}" class="edit-form">
+      <input type="hidden" name="back" value="{{.Back}}">
+      <label>标题 *<input type="text" name="title" value="{{.Res.Title}}" required maxlength="200"></label>
+      <div class="edit-grid cols3">
+        <label>分类 *
+          <select name="category_id" required>
+            {{$cur := .Res.CategoryID}}
+            {{range .Cats}}<option value="{{.ID}}" {{if eq .ID $cur}}selected{{end}}>{{.Name}}</option>{{end}}
+          </select>
+        </label>
+        <label>发布日期<input type="date" name="publish_date" {{if .Res.PublishDate}}value="{{.Res.PublishDate.Format "2006-01-02"}}"{{end}}></label>
+        <label>状态
+          <select name="status">
+            {{$st := .Res.Status}}
+            <option value="1" {{if eq $st 1}}selected{{end}}>正常（上架展示）</option>
+            <option value="2" {{if eq $st 2}}selected{{end}}>待审核</option>
+            <option value="0" {{if eq $st 0}}selected{{end}}>下架</option>
+            <option value="-1" {{if eq $st -1}}selected{{end}}>死链</option>
+          </select>
+        </label>
+      </div>
+      <label>网盘链接 *<input type="url" name="link_url" value="{{.Res.LinkURL}}" required placeholder="https://pan.quark.cn/s/xxxxxxxx" maxlength="255"></label>
+      <div class="edit-grid cols3">
+        <label>提取码<input type="text" name="link_code" value="{{.Res.LinkCode}}" maxlength="32"></label>
+        <label>分享 ID<input type="text" name="share_id" value="{{.Res.ShareID}}" maxlength="64" placeholder="通常留空"></label>
+        <label>来源<input type="text" name="source" value="{{.Res.Source}}" maxlength="50"></label>
+      </div>
+      <div class="edit-grid cols3">
+        <label>分享人<input type="text" name="share_user" value="{{.Res.ShareUser}}" maxlength="50"></label>
+        <label>资源大小<input type="text" name="file_size" value="{{.Res.FileSize}}" maxlength="32" placeholder="如：55.6MB"></label>
+        <label>封面图 URL<input type="text" name="cover" value="{{.Res.Cover}}" maxlength="255"></label>
+      </div>
+      <label class="tag-suggest">标签（逗号分隔，最多 10 个，不存在的自动创建）<input type="text" id="tagInput" name="tags" value="{{.TagsStr}}" placeholder="如：万唯, 53全优卷" autocomplete="off"></label>
+      <label>摘要<textarea name="summary" rows="3" maxlength="500">{{.Res.Summary}}</textarea></label>
+      <label>详细介绍<textarea name="content" rows="10">{{.Res.Content}}</textarea></label>
+      <details open>
+        <summary>SEO 设置</summary>
+        <div class="form-ops" style="margin-bottom:4px;">
+          <button type="button" id="aiGenBtn" class="btn-plain" data-id="{{if not .IsNew}}{{.Res.ID}}{{else}}0{{end}}">AI 生成 SEO 与分类</button>
+          <span id="aiGenResult" class="muted"></span>
+        </div>
+        <label>SEO 标题<input type="text" name="seo_title" value="{{.Res.SeoTitle}}" maxlength="120"></label>
+        <label>SEO 描述<input type="text" name="seo_description" value="{{.Res.SeoDescription}}" maxlength="500"></label>
+        <label>SEO 关键词<input type="text" name="seo_keywords" value="{{.Res.SeoKeywords}}" maxlength="300"></label>
+      </details>
+      <button type="submit">保存</button>
+    </form>
+  </div>
+</div>
+<script>
+(function () {
+  var input = document.getElementById('tagInput');
+  if (!input) return;
+  var box = document.createElement('div');
+  box.className = 'tag-suggest-list';
+  box.style.display = 'none';
+  input.parentNode.appendChild(box);
+  var timer = null;
+  input.addEventListener('input', function () {
+    clearTimeout(timer);
+    var seg = input.value.split(/[,，;；\s]+/).pop().trim();
+    if (!seg) { box.style.display = 'none'; return; }
+    timer = setTimeout(function () {
+      fetch('/admin/tags/suggest?q=' + encodeURIComponent(seg)).then(function (r) { return r.json(); }).then(function (list) {
+        if (!list || !list.length) { box.style.display = 'none'; return; }
+        box.innerHTML = '';
+        list.forEach(function (name) {
+          var d = document.createElement('div');
+          d.textContent = name;
+          d.addEventListener('mousedown', function (ev) {
+            ev.preventDefault();
+            var parts = input.value.split(/[,，;；\s]+/);
+            parts[parts.length - 1] = name;
+            input.value = parts.join(',');
+            box.style.display = 'none';
+            input.focus();
+          });
+          box.appendChild(d);
+        });
+        box.style.display = 'block';
+      }).catch(function () { box.style.display = 'none'; });
+    }, 200);
+  });
+  input.addEventListener('blur', function () { setTimeout(function () { box.style.display = 'none'; }, 150); });
+})();
+(function () {
+  var btn = document.getElementById('aiGenBtn');
+  if (!btn) return;
+  var out = document.getElementById('aiGenResult');
+  btn.addEventListener('click', function () {
+    var form = btn.closest('form');
+    var body = new URLSearchParams();
+    body.set('id', btn.getAttribute('data-id') || '0');
+    body.set('title', form.elements['title'].value);
+    body.set('summary', form.elements['summary'].value);
+    body.set('content', form.elements['content'].value);
+    btn.disabled = true; btn.textContent = '生成中…';
+    out.textContent = '正在调用大模型，约需 5-30 秒…'; out.className = 'muted';
+    fetch('/admin/resources/ai-seo', { method: 'POST', body: body })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) { out.textContent = j.msg; out.className = 'admin-msg err'; return; }
+        var d = j.data;
+        if (d.seo_title) form.elements['seo_title'].value = d.seo_title;
+        if (d.seo_description) form.elements['seo_description'].value = d.seo_description;
+        if (d.seo_keywords) form.elements['seo_keywords'].value = d.seo_keywords;
+        // 摘要仅在为空时回填，避免覆盖人工内容
+        if (d.summary && !form.elements['summary'].value.trim()) form.elements['summary'].value = d.summary;
+        if (d.category_id) form.elements['category_id'].value = d.category_id;
+        if (d.tags && d.tags.length) form.elements['tags'].value = d.tags.join(',');
+        out.textContent = '已生成，请检查 SEO 信息、分类与标签后保存'; out.className = 'admin-msg ok';
+      })
+      .catch(function () {
+        out.textContent = '请求失败，请稍后再试'; out.className = 'admin-msg err';
+      })
+      .finally(function () { btn.disabled = false; btn.textContent = 'AI 生成 SEO 与分类'; });
+  });
+})();
+</script>
+{{end}}

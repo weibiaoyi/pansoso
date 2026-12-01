@@ -1,0 +1,11 @@
+{{define "content"}}
+<div class="login-box">
+  <h1>后台登录</h1>
+  {{if .Error}}<p class="err">{{.Error}}</p>{{end}}
+  <form method="post" action="/admin/login">
+    <input type="text" name="username" placeholder="用户名" required>
+    <input type="password" name="password" placeholder="密码" required>
+    <button type="submit">登录</button>
+  </form>
+</div>
+{{end}}

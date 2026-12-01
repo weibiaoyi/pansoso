@@ -1,0 +1,96 @@
+{{define "content"}}
+<div class="admin">
+  <div class="admin-bar">
+    <h1>分类管理</h1>
+    <button type="button" class="btn-main" onclick="catOpenNew()">+ 新增分类</button>
+  </div>
+  <p class="muted">分类用于前台导航与分类聚合页；slug 为 URL 别名（英文/数字/横杠），全站唯一；勾选「首页推荐」才会出现在首页。删除前须清空该分类下的资源。</p>
+
+  {{if .Cats}}
+  <table class="admin-table cat-table">
+    <tr>
+      <th>ID</th><th>名称</th><th>slug</th><th>排序</th>
+      <th>SEO 标题</th><th>SEO 描述</th><th>SEO 关键词</th>
+      <th>首页推荐</th><th>资源数</th><th>操作</th>
+    </tr>
+    {{range .Cats}}
+    <tr>
+      <td>{{.ID}}</td>
+      <td class="ell"><a href="/category/{{.Slug}}" target="_blank" title="{{.Name}}">{{.Name}}</a></td>
+      <td class="ell" title="{{.Slug}}">{{.Slug}}</td>
+      <td>{{.Sort}}</td>
+      <td class="ell" title="{{.SeoTitle}}">{{if .SeoTitle}}{{.SeoTitle}}{{else}}—{{end}}</td>
+      <td class="ell" title="{{.SeoDescription}}">{{if .SeoDescription}}{{.SeoDescription}}{{else}}—{{end}}</td>
+      <td class="ell" title="{{.SeoKeywords}}">{{if .SeoKeywords}}{{.SeoKeywords}}{{else}}—{{end}}</td>
+      <td class="nowrap">
+        {{if eq .IsHome 1}}<span class="badge on">推荐</span>{{else}}<span class="badge off">否</span>{{end}}
+        <form method="post" action="/admin/categories/home/{{.ID}}">
+          <input type="hidden" name="page" value="{{$.Page}}">
+          <button type="submit" class="linklike">{{if eq .IsHome 1}}取消{{else}}设为推荐{{end}}</button>
+        </form>
+      </td>
+      <td>{{.ResCount}}</td>
+      <td class="ops">
+        <button type="button"
+          data-id="{{.ID}}" data-name="{{.Name}}" data-slug="{{.Slug}}" data-sort="{{.Sort}}"
+          data-home="{{.IsHome}}" data-seo-title="{{.SeoTitle}}" data-seo-desc="{{.SeoDescription}}" data-seo-kw="{{.SeoKeywords}}"
+          onclick="catEdit(this)">编辑</button>
+        <form method="post" action="/admin/categories/delete/{{.ID}}"
+          onsubmit="return confirm('确认删除分类「{{.Name}}」？')">
+          <input type="hidden" name="page" value="{{$.Page}}">
+          <button type="submit" class="danger" {{if gt .ResCount 0}}disabled title="先迁移资源才能删除"{{end}}>删除</button>
+        </form>
+      </td>
+    </tr>
+    {{end}}
+  </table>
+  {{else}}<p class="empty">还没有分类，点击右上角「新增分类」创建</p>{{end}}
+  {{template "admin_pagination" .}}
+
+  <dialog id="catDlg" class="cat-dlg">
+    <form method="post" action="/admin/categories/save" class="cat-form" id="catForm">
+      <input type="hidden" name="id" value="0">
+      <input type="hidden" name="page" value="{{.Page}}">
+      <h2 id="catDlgTitle">新增分类</h2>
+      <div class="cat-grid">
+        <label>名称<input type="text" name="name" required placeholder="如：影视资源"></label>
+        <label>slug<input type="text" name="slug" required placeholder="如：movie"></label>
+        <label>排序<input type="number" name="sort" value="0"></label>
+      </div>
+      <label class="check-line"><input type="checkbox" name="is_home" value="1" checked> 首页推荐（展示在首页分类区块）</label>
+      <details>
+        <summary>SEO 设置（可选）</summary>
+        <div class="cat-grid">
+          <label>SEO 标题<input type="text" name="seo_title"></label>
+          <label>SEO 描述<input type="text" name="seo_description"></label>
+          <label>SEO 关键词<input type="text" name="seo_keywords"></label>
+        </div>
+      </details>
+      <div class="dlg-ops">
+        <button type="submit">保存</button>
+        <button type="button" class="plain" onclick="document.getElementById('catDlg').close()">取消</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+
+<script>
+function catFill(f, d) {
+  f.elements.id.value = d.id; f.elements.name.value = d.name; f.elements.slug.value = d.slug;
+  f.elements.sort.value = d.sort; f.elements.seo_title.value = d.seoTitle;
+  f.elements.seo_description.value = d.seoDesc; f.elements.seo_keywords.value = d.seoKw;
+  f.elements.is_home.checked = d.home === '1';
+}
+function catOpenNew() {
+  var f = document.getElementById('catForm');
+  catFill(f, {id: 0, name: '', slug: '', sort: 0, home: '1', seoTitle: '', seoDesc: '', seoKw: ''});
+  document.getElementById('catDlgTitle').textContent = '新增分类';
+  document.getElementById('catDlg').showModal();
+}
+function catEdit(btn) {
+  catFill(document.getElementById('catForm'), btn.dataset);
+  document.getElementById('catDlgTitle').textContent = '编辑分类';
+  document.getElementById('catDlg').showModal();
+}
+</script>
+{{end}}

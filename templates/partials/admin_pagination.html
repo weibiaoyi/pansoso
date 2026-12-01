@@ -1,0 +1,21 @@
+{{define "admin_pagination"}}
+<nav class="pagination">
+  <span class="pg-info">共 {{.Total}} 条</span>
+  {{if gt .TotalPages 1}}
+    {{if gt .Page 1}}<a href="{{pageHref .PageURL .PageQuery (sub .Page 1)}}">上一页</a>{{end}}
+    {{$url := .PageURL}}{{$qs := .PageQuery}}{{$cur := .Page}}{{$max := .TotalPages}}
+    {{range pages .Page .TotalPages}}
+      {{if eq . 0}}<span class="pg-gap">…</span>
+      {{else if eq . $cur}}<span class="pg-cur">{{.}}</span>
+      {{else}}<a class="pg" href="{{pageHref $url $qs .}}">{{.}}</a>{{end}}
+    {{end}}
+    {{if lt .Page .TotalPages}}<a href="{{pageHref .PageURL .PageQuery (add .Page 1)}}">下一页</a>{{end}}
+    <form class="page-jump" onsubmit="var p=parseInt(this.querySelector('input').value,10);if(p>=1&&p<={{$max}}){location.href='{{$url}}?{{$qs}}page='+p}return false;">
+      <input type="number" min="1" max="{{$max}}" placeholder="页码">
+      <button>跳转</button>
+    </form>
+  {{else if gt .Total 0}}
+    <span class="pg-info">第 {{.Page}} / {{.TotalPages}} 页</span>
+  {{end}}
+</nav>
+{{end}}

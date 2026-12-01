@@ -1,0 +1,22 @@
+{{define "content"}}
+<div class="page-head">
+  <h1>投稿资源</h1>
+  <p class="muted">分享网盘资源，审核通过后全站展示</p>
+</div>
+{{if .Msg}}<div class="flash flash-ok">投稿成功！资源已进入待审核队列，通过后将在前台展示。</div>{{end}}
+<div class="auth-box wide">
+  {{if .Err}}<p class="err">{{.Err}}</p>{{end}}
+  <form method="post" action="/submit">
+    <input type="text" name="title" placeholder="资源标题（2~100字）" required>
+    <input type="url" name="link_url" placeholder="网盘分享链接（http/https 开头）" required>
+    <input type="text" name="link_code" placeholder="提取码（没有可不填）">
+    <select name="category_id" required>
+      <option value="">选择分类</option>
+      {{range .Nav}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+    </select>
+    <textarea name="summary" rows="4" placeholder="资源简介（选填，300字以内）"></textarea>
+    <button type="submit">提交投稿</button>
+  </form>
+  <p class="auth-alt muted">投稿须知：仅接受学习资料类资源；重复资源会被自动去重；审核通过后自动上架。</p>
+</div>
+{{end}}

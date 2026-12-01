@@ -1,0 +1,122 @@
+{{define "content"}}
+<div class="admin tag-admin">
+  <datalist id="tagTargetList">{{range .Tags}}<option value="{{.Name}}">{{end}}</datalist>
+  <div class="admin-bar">
+    <div class="tag-bar-left">
+      <h1>标签管理</h1>
+      <p class="muted tag-sub">重命名后前台标签页地址随新名称生效；“合并到”会把该标签的全部资源关联转移给目标标签并删除本标签；删除与批量删除会同时解除所有资源关联。计数含下架/死链资源。</p>
+    </div>
+    {{if .OrphanCount}}
+    <form method="post" action="/admin/tags/clean-orphans" class="inline-form" onsubmit="return confirm('确认一键清理 {{.OrphanCount}} 个无关联标签？')">
+      <input type="hidden" name="q" value="{{.Q}}">
+      {{if .Orphan}}<input type="hidden" name="orphan" value="1">{{end}}
+      <input type="hidden" name="page" value="{{.Page}}">
+      <button class="tag-btn-ghost">清理无关联标签（{{.OrphanCount}}）</button>
+    </form>
+    {{end}}
+  </div>
+
+  <div class="tag-toolbar">
+    <form method="get" action="/admin/tags" class="tag-tool-group">
+      <input type="search" name="q" value="{{.Q}}" placeholder="搜索标签名…">
+      <label class="filter-check"><input type="checkbox" name="orphan" value="1" {{if .Orphan}}checked{{end}}>只看无关联</label>
+      <button class="tag-btn">筛选</button>
+      {{if or .Q .Orphan}}<a class="tag-clear" href="/admin/tags">清除</a>{{end}}
+    </form>
+    <span class="tag-divider" aria-hidden="true"></span>
+    <form method="post" action="/admin/tags/create" class="tag-tool-group tag-create">
+      <input type="text" name="name" placeholder="新标签名（≤30 字）" required maxlength="30">
+      <button class="tag-btn">+ 新增标签</button>
+      <input type="hidden" name="q" value="{{.Q}}">
+      {{if .Orphan}}<input type="hidden" name="orphan" value="1">{{end}}
+      <input type="hidden" name="page" value="{{.Page}}">
+    </form>
+  </div>
+
+  {{if .Tags}}
+  <form id="tagBatchForm" method="post" action="/admin/tags/batch-delete" onsubmit="return confirm('确认删除所选标签？所有资源关联将同时解除')">
+    <input type="hidden" name="q" value="{{.Q}}">
+    {{if .Orphan}}<input type="hidden" name="orphan" value="1">{{end}}
+    <input type="hidden" name="page" value="{{.Page}}">
+  </form>
+  <div class="tag-batch">
+    <label class="filter-check"><input type="checkbox" id="tagCheckAll">全选本页</label>
+    <span class="muted">已选 <b id="tagSelCount">0</b> 项</span>
+    <button form="tagBatchForm" class="danger" id="tagBatchBtn" disabled>删除所选</button>
+  </div>
+  <table class="admin-table tag-table">
+    <thead>
+      <tr>
+        <th class="col-check"></th>
+        <th class="col-id">ID</th>
+        <th class="col-name">标签名 <span class="th-hint">点击可直接修改</span></th>
+        <th class="col-count">资源数</th>
+        <th class="col-ops">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+    {{range .Tags}}
+    <tr>
+      <td class="col-check"><input type="checkbox" name="ids" value="{{.ID}}" form="tagBatchForm" class="tag-check"></td>
+      <td class="col-id">{{.ID}}</td>
+      <td class="col-name">
+        <form method="post" action="/admin/tags/rename/{{.ID}}" class="tag-edit-form">
+          <input type="text" name="name" value="{{.Name}}" data-init="{{.Name}}" required maxlength="30" title="修改后点“保存”生效">
+          <button type="submit" class="tag-save" hidden>保存</button>
+          <input type="hidden" name="q" value="{{$.Q}}">
+          {{if $.Orphan}}<input type="hidden" name="orphan" value="1">{{end}}
+          <input type="hidden" name="page" value="{{$.Page}}">
+        </form>
+      </td>
+      <td class="col-count">
+        {{if eq .Count 0}}<span class="tag-count zero">无关联</span>{{else}}<span class="tag-count" title="含下架/死链资源">{{.Count}}</span>{{end}}
+      </td>
+      <td class="col-ops ops">
+        <form method="post" action="/admin/tags/merge/{{.ID}}" class="tag-merge-form" onsubmit="var t=this.elements.target.value.trim();if(!t)return false;return confirm('将该标签的全部资源关联合并到「'+t+'」？合并后原标签将被删除')">
+          <input type="text" name="target" placeholder="合并到…" maxlength="30" list="tagTargetList">
+          <button>合并</button>
+          <input type="hidden" name="q" value="{{$.Q}}">
+          {{if $.Orphan}}<input type="hidden" name="orphan" value="1">{{end}}
+          <input type="hidden" name="page" value="{{$.Page}}">
+        </form>
+        <form method="post" action="/admin/tags/delete/{{.ID}}" class="tag-del-form" onsubmit="return confirm('确认删除该标签并解除所有资源关联？')">
+          <input type="hidden" name="q" value="{{$.Q}}">
+          {{if $.Orphan}}<input type="hidden" name="orphan" value="1">{{end}}
+          <input type="hidden" name="page" value="{{$.Page}}">
+          <button class="danger">删除</button>
+        </form>
+      </td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">没有符合条件的标签</p>{{end}}
+  {{template "admin_pagination" .}}
+</div>
+<script>
+(function () {
+  var boxes = [].slice.call(document.querySelectorAll('input[name=ids]'));
+  var all = document.getElementById('tagCheckAll');
+  var countEl = document.getElementById('tagSelCount');
+  var batchBtn = document.getElementById('tagBatchBtn');
+  function sync() {
+    var n = boxes.filter(function (b) { return b.checked; }).length;
+    countEl.textContent = n;
+    batchBtn.disabled = n === 0;
+    if (all) all.checked = n > 0 && n === boxes.length;
+  }
+  boxes.forEach(function (b) { b.addEventListener('change', sync); });
+  if (all) all.addEventListener('change', function () {
+    boxes.forEach(function (b) { b.checked = all.checked; });
+    sync();
+  });
+  sync();
+  document.querySelectorAll('.tag-edit-form input[name=name]').forEach(function (inp) {
+    var btn = inp.form.querySelector('.tag-save');
+    function diff() { btn.hidden = inp.value.trim() === inp.getAttribute('data-init'); }
+    inp.addEventListener('input', diff);
+    diff();
+  });
+})();
+</script>
+{{end}}

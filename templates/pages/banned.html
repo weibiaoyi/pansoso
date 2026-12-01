@@ -1,0 +1,99 @@
+{{define "content"}}
+<div class="page-head">
+  <h1>屏蔽词</h1>
+  <p class="muted">包含屏蔽词的关键词将无法搜索。无需登录即可提交，请仅提交侵权、违法或违规内容相关词汇。</p>
+</div>
+{{if .Msg}}<div class="flash flash-ok">提交成功！词库经人工审核后生效，生效后包含该词的关键词将无法搜索。</div>{{end}}
+<div class="bw-grid">
+  <div class="bw-card">
+    <h2>提交屏蔽词</h2>
+    {{if .Err}}<p class="err">{{.Err}}</p>{{end}}
+    <form class="bw-form" method="post" action="/banned">
+      <textarea name="words" rows="4" placeholder="请输入需要屏蔽的关键词" required></textarea>
+      <p class="bw-hint">每行一个，也支持逗号或分号分隔；每次最多 20 个，每个词 2~80 个字符。</p>
+      <div class="cap-wrap" id="capWrap">
+        <div class="cap-canvas">
+          <img id="capBg" src="" alt="验证码背景" width="280" height="130">
+          <img id="capPiece" class="cap-piece" src="" alt="拼图块" width="44" height="44">
+        </div>
+        <div class="cap-slider">
+          <span class="cap-hint" id="capHint">按住滑块，拖动完成拼图</span>
+          <button type="button" class="cap-btn" id="capBtn" aria-label="滑块">»</button>
+        </div>
+        <div class="cap-ops">
+          <span class="cap-status" id="capStatus">正在加载验证码…</span>
+          <button type="button" class="cap-refresh" id="capRefresh" title="换一张">刷新</button>
+        </div>
+        <input type="hidden" name="captcha_id" id="capId">
+        <input type="hidden" name="slider_x" id="capX">
+      </div>
+      <button type="submit">提交屏蔽词</button>
+    </form>
+  </div>
+  <div class="bw-card">
+    <h2>提交说明</h2>
+    <p><strong>适合提交</strong></p>
+    <p>侵权作品的准确名称或别称，以及反复出现的违规引流词。</p>
+    <p><strong>不建议提交</strong></p>
+    <p>不合法、不文明词汇。</p>
+    <p>过于宽泛的词，如“作者：xx”与“作者xx”这类标点变体，保留一个即可。</p>
+    <p><strong>生效方式</strong></p>
+    <p>提交后经人工审核生效，不合适的词不会入库；生效后包含该词的关键词将无法搜索。</p>
+  </div>
+</div>
+<script>
+(function () {
+  var bg = document.getElementById('capBg'), piece = document.getElementById('capPiece');
+  var btn = document.getElementById('capBtn'), hint = document.getElementById('capHint');
+  var status = document.getElementById('capStatus'), refresh = document.getElementById('capRefresh');
+  var capId = document.getElementById('capId'), capX = document.getElementById('capX');
+  var SLIDE_MAX = 280 - 44; // 背景宽 - 拼图块宽，与滑块行程 1:1
+
+  function reset() {
+    piece.style.transform = 'translateX(0)';
+    btn.style.left = '0';
+    capX.value = '';
+    hint.style.opacity = '1';
+  }
+  function load() {
+    status.textContent = '正在加载验证码…';
+    capId.value = ''; capX.value = '';
+    fetch('/captcha/new').then(function (r) { return r.json(); }).then(function (d) {
+      capId.value = d.id;
+      piece.style.top = d.y + 'px';
+      bg.src = '/captcha/bg?id=' + d.id;
+      piece.src = '/captcha/piece?id=' + d.id;
+      status.textContent = '';
+      reset();
+    }).catch(function () { status.textContent = '验证码加载失败，请刷新重试'; });
+  }
+  refresh.addEventListener('click', load);
+
+  var dragging = false, startX = 0, baseX = 0;
+  btn.addEventListener('pointerdown', function (e) {
+    if (!capId.value) return;
+    dragging = true; startX = e.clientX;
+    baseX = parseFloat(btn.style.left) || 0;
+    btn.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  btn.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    var dx = Math.max(0, Math.min(SLIDE_MAX, baseX + e.clientX - startX));
+    btn.style.left = dx + 'px';
+    piece.style.transform = 'translateX(' + dx + 'px)';
+    hint.style.opacity = '0';
+  });
+  function finish(e) {
+    if (!dragging) return;
+    dragging = false;
+    var dx = Math.max(0, Math.min(SLIDE_MAX, baseX + e.clientX - startX));
+    capX.value = String(Math.round(dx));
+  }
+  btn.addEventListener('pointerup', finish);
+  btn.addEventListener('pointercancel', function () { dragging = false; });
+
+  load();
+})();
+</script>
+{{end}}

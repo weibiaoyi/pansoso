@@ -1,0 +1,64 @@
+{{define "content"}}
+<div class="admin">
+  <div class="admin-bar">
+    <h1>屏蔽词管理</h1>
+    <button type="button" class="btn-main" onclick="bwOpenNew()">+ 新增屏蔽词</button>
+  </div>
+  <p class="muted">后台新增免审核、保存即生效（命中该词的搜索关键词将无结果）；前台用户提交需审核通过后才生效。驳回/撤下即物理删除，该词可被重新提交。</p>
+
+  {{if .Banned}}
+  <table class="admin-table">
+    <tr><th>ID</th><th>关键词</th><th>状态</th><th>来源</th><th>时间</th><th>操作</th></tr>
+    {{range .Banned}}
+    <tr>
+      <td>{{.ID}}</td>
+      <td class="t-title">{{.Word}}</td>
+      <td>{{if eq .Status 1}}<span class="ok">已生效</span>{{else}}<span class="off">待审核</span>{{end}}</td>
+      <td>{{if eq .Source 1}}后台{{else}}{{.Submitter}}{{end}}</td>
+      <td>{{.CreatedAt.Format "2006-01-02 15:04"}}</td>
+      <td class="ops">
+        {{if eq .Status 0}}
+        <form method="post" action="/admin/banned/approve/{{.ID}}"><button>通过</button></form>
+        {{end}}
+        <button type="button" data-id="{{.ID}}" data-word="{{.Word}}" onclick="bwEdit(this)">编辑</button>
+        {{if eq .Status 0}}
+        <form method="post" action="/admin/banned/delete/{{.ID}}"><button class="danger">驳回</button></form>
+        {{else}}
+        <form method="post" action="/admin/banned/delete/{{.ID}}"><button class="danger">撤下</button></form>
+        {{end}}
+      </td>
+    </tr>
+    {{end}}
+  </table>
+  {{else}}<p class="empty">暂无屏蔽词，点击右上角「新增屏蔽词」添加</p>{{end}}
+  {{template "admin_pagination" .}}
+
+  <dialog id="bwDlg" class="cat-dlg bw-dlg">
+    <form method="post" action="/admin/banned/create" class="cat-form" id="bwForm">
+      <h2 id="bwDlgTitle">新增屏蔽词</h2>
+      <label>关键词（2~80 个字符，保存后立即生效）<input type="text" name="word" required maxlength="80" placeholder="如：违规关键词"></label>
+      <div class="dlg-ops">
+        <button type="submit">保存</button>
+        <button type="button" class="plain" onclick="document.getElementById('bwDlg').close()">取消</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+
+<script>
+function bwOpenNew() {
+  var f = document.getElementById('bwForm');
+  f.action = '/admin/banned/create';
+  f.elements.word.value = '';
+  document.getElementById('bwDlgTitle').textContent = '新增屏蔽词';
+  document.getElementById('bwDlg').showModal();
+}
+function bwEdit(btn) {
+  var f = document.getElementById('bwForm');
+  f.action = '/admin/banned/update/' + btn.dataset.id;
+  f.elements.word.value = btn.dataset.word;
+  document.getElementById('bwDlgTitle').textContent = '编辑屏蔽词';
+  document.getElementById('bwDlg').showModal();
+}
+</script>
+{{end}}

@@ -1,0 +1,13 @@
+{{define "content"}}
+<div class="auth-box">
+  <h1>登录{{.SiteName}}</h1>
+  {{if .Err}}<p class="err">{{.Err}}</p>{{end}}
+  <form method="post" action="/login">
+    {{if .Next}}<input type="hidden" name="next" value="{{.Next}}">{{end}}
+    <input type="text" name="username" placeholder="用户名" required autofocus>
+    <input type="password" name="password" placeholder="密码" required>
+    <button type="submit">登 录</button>
+  </form>
+  <p class="auth-alt">还没有账号？<a href="/register">立即注册</a></p>
+</div>
+{{end}}

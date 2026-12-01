@@ -1,0 +1,65 @@
+{{define "content"}}
+<div class="admin">
+  <div class="admin-bar">
+    <h1>字典项 · {{.T.Name}}（{{.T.Type}}）</h1>
+    <a class="btn-new" href="/admin/dict">← 返回字典类型</a>
+  </div>
+  {{if eq .T.Type "pan_type"}}
+  <p class="muted">网盘类型字典：扩展参数存放链接域名关键词（多个用英文逗号分隔），详情页按域名匹配显示网盘徽章。</p>
+  {{else if .T.Remark}}<p class="muted">{{.T.Remark}}</p>{{end}}
+
+  <div class="admin-card">
+    <h2>新增字典项</h2>
+    <form method="post" action="/admin/dict/data/{{.T.Type}}/save" class="cat-form">
+      <input type="hidden" name="id" value="0">
+      <input type="hidden" name="page" value="{{.Page}}">
+      <div class="cat-grid">
+        <label>标签<input type="text" name="label" required placeholder="如：夸克网盘"></label>
+        <label>键值<input type="text" name="value" required placeholder="如：quark"></label>
+        <label>排序<input type="number" name="sort" value="0"></label>
+      </div>
+      <div class="cat-grid">
+        <label>扩展参数<input type="text" name="extra" placeholder="网盘类型填域名关键词，如：pan.quark.cn"></label>
+        <label>状态<select name="status"><option value="1">正常</option><option value="0">停用</option></select></label>
+      </div>
+      <div class="cat-grid">
+        <label>备注<input type="text" name="remark" placeholder="备注（可选）"></label>
+      </div>
+      <button type="submit">新增</button>
+    </form>
+  </div>
+
+  {{range .Items}}
+  <div class="admin-card">
+    <form method="post" action="/admin/dict/data/{{$.T.Type}}/save" class="cat-form">
+      <input type="hidden" name="id" value="{{.ID}}">
+      <input type="hidden" name="page" value="{{$.Page}}">
+      <div class="cat-grid">
+        <label>标签<input type="text" name="label" value="{{.Label}}" required></label>
+        <label>键值<input type="text" name="value" value="{{.Value}}" required></label>
+        <label>排序<input type="number" name="sort" value="{{.Sort}}"></label>
+      </div>
+      <div class="cat-grid">
+        <label>扩展参数<input type="text" name="extra" value="{{.Extra}}"></label>
+        <label>状态<select name="status">
+          <option value="1" {{if eq .Status 1}}selected{{end}}>正常</option>
+          <option value="0" {{if eq .Status 0}}selected{{end}}>停用</option>
+        </select></label>
+      </div>
+      <div class="cat-grid">
+        <label>备注<input type="text" name="remark" value="{{.Remark}}"></label>
+      </div>
+      <div class="cat-ops">
+        <span class="muted">{{if .Remark}}{{.Remark}}{{else}}—{{end}}</span>
+        <span>
+          <button type="submit">保存</button>
+          <button type="submit" class="danger" formaction="/admin/dict/data/{{$.T.Type}}/delete/{{.ID}}" formnovalidate
+            onclick="return confirm('确认删除字典项「{{.Label}}」？')">删除</button>
+        </span>
+      </div>
+    </form>
+  </div>
+  {{else}}<p class="empty">该类型下还没有字典项，先在上方新增</p>{{end}}
+  {{template "admin_pagination" .}}
+</div>
+{{end}}

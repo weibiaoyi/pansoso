@@ -1,0 +1,8 @@
+{{define "searchbar"}}
+<form class="mini-search" action="/search" method="get">
+  <input type="search" name="q" placeholder="输入关键词进行搜索" required>
+  <button type="submit" aria-label="搜索">
+    <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+</form>
+{{end}}

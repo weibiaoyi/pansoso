@@ -1,0 +1,38 @@
+{{define "base"}}<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{.Seo.Title}}</title>
+<meta name="description" content="{{.Seo.Description}}">
+<meta name="keywords" content="{{.Seo.Keywords}}">
+<meta name="robots" content="{{.Seo.Robots}}">
+<meta name="baidu-site-verification" content="codeva-94FcPR2Cpj" />
+<link rel="canonical" href="{{.Seo.Canonical}}">
+{{if .Seo.Schema}}<script type="application/ld+json">{{.Seo.Schema}}</script>{{end}}
+<link rel="stylesheet" href="/static/css/style.css">
+<script>/* 主题前置：避免刷新闪烁 */(function(){try{var t=localStorage.getItem('pansoso-theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
+</head>
+<body>
+<span id="top"></span>
+{{template "header" .}}
+<main class="container">
+{{template "content" .}}
+</main>
+{{template "footer" .}}
+<a class="back-top" href="#top" aria-label="返回顶部">
+  <svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</a>
+<script src="/static/js/qrcode.min.js"></script>
+<script src="/static/js/common.js"></script>
+<script>
+  var _hmt = _hmt || [];
+  (function() {
+    var hm = document.createElement("script");
+    hm.src = "https://hm.baidu.com/hm.js?c08a095902d408b0cb8a4e70eebb01b9";
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(hm, s);
+  })();
+</script>
+</body>
+</html>{{end}}

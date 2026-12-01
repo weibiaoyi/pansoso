@@ -1,0 +1,49 @@
+{{define "content"}}
+<section class="hero">
+  <h1 class="site-title">网盘聚合搜索</h1>
+  <p class="site-sub">{{.SiteName}} · 聚合夸克网盘、百度网盘、阿里云盘等网盘资源 · 每日更新</p>
+  <form class="hero-search" action="/search" method="get">
+    <input type="search" name="q" placeholder="输入关键词进行搜索" required>
+    <button type="submit" aria-label="搜索">
+      <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </form>
+  <div class="chip-row">
+    {{range .Nav}}<a class="chip" href="/category/{{.Slug}}">{{.Name}}</a>{{end}}
+  </div>
+</section>
+
+<div class="cat-grid">
+{{range .Blocks}}
+  <section class="cat-card">
+    <div class="cat-head">
+      <span class="cat-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 4h12v10l-6 6H6z"/><path d="M18 14h-4a2 2 0 0 0-2 2v4"/></svg></span>
+      <a class="cat-name" href="/category/{{.Category.Slug}}">{{.Category.Name}}</a>
+      <a class="cat-more" href="/category/{{.Category.Slug}}">更多 ›</a>
+    </div>
+    <ul class="res-list">{{range .Items}}{{template "resource-card" .}}{{end}}</ul>
+  </section>
+{{end}}
+</div>
+
+{{if .Hot}}
+<section class="panel">
+  <div class="panel-head"><h2>热门资源</h2></div>
+  <ul class="res-list">{{range .Hot}}{{template "resource-card" .}}{{end}}</ul>
+</section>
+{{end}}
+
+{{if .Tags}}
+<section class="panel" id="hot-tags">
+  <div class="panel-head"><h2>热门标签</h2><a class="panel-more" href="/tags">全部标签 ›</a></div>
+  <div class="chip-row wrap">
+    {{range .Tags}}<a class="chip" href="/tag/{{.Name}}">{{.Name}}</a>{{end}}
+  </div>
+</section>
+{{end}}
+
+<section class="panel" id="about">
+  <div class="panel-head"><h2>关于{{.SiteName}}</h2></div>
+  <p class="about-text">{{.SiteName}}是免费的网盘聚合搜索引擎，聚合夸克网盘、百度网盘、阿里云盘、迅雷、UC网盘等主流网盘平台的资源分享链接，覆盖电影、电视剧、动漫、综艺、软件、学习资料、电子书等海量内容。本站不存储任何资源文件，所有链接均来自第三方网盘的公开分享与用户投稿，每日持续更新，支持按分类、标签快速检索，无需注册登录即可免费使用。</p>
+</section>
+{{end}}

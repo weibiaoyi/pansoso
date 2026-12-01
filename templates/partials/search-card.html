@@ -1,0 +1,24 @@
+{{define "search-card"}}
+<li class="res-card">
+  <a class="res-card-title" href="/doc/{{.ID}}.html">{{.Title}}</a>
+  {{if .Summary}}<p class="res-card-summary">{{.Summary}}</p>{{end}}
+  {{if .Files}}
+  <ul class="res-card-files">
+    {{range .Files}}
+    <li><span class="file-ico">{{if .IsDir}}📁{{else}}📄{{end}}</span><span class="file-name">{{.Name}}</span>{{if .Size}}<span class="file-size">{{.Size}}</span>{{end}}</li>
+    {{end}}
+  </ul>
+  {{end}}
+  {{if .Tags}}
+  <div class="detail-tags res-card-tags">{{range .Tags}}<a class="tag" href="/tag/{{.}}">{{.}}</a>{{end}}</div>
+  {{end}}
+  <div class="res-card-meta">
+    {{if .PanType}}<span class="pan-badge">{{.PanType}}</span>{{end}}
+    {{if .FileSize}}<span>📦 {{.FileSize}}</span>{{end}}
+    {{if .ShareUser}}<span>👤 {{.ShareUser}}</span>{{end}}
+    {{if .PublishDate}}<span>🕐 {{.PublishDate.Format "2006-01-02"}}</span>{{end}}
+    <span>{{.ViewCount}} 次浏览</span>
+    <a class="res-card-more" href="/doc/{{.ID}}.html">查看详情 ›</a>
+  </div>
+</li>
+{{end}}

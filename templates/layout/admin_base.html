@@ -1,0 +1,41 @@
+{{define "admin_base"}}<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{.Seo.Title}}</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="/static/css/style.css">
+<script>/* 主题前置：避免刷新闪烁 */(function(){try{var t=localStorage.getItem('pansoso-theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="admin-side">
+    <div class="admin-side-title">{{.SiteName}}<span>管理后台</span></div>
+    <nav class="admin-menu">
+      <a href="/admin/resources" {{if eq .ActiveMenu "resources"}}class="on"{{end}}>资源管理</a>
+      <a href="/admin/categories" {{if eq .ActiveMenu "categories"}}class="on"{{end}}>分类管理</a>
+      <a href="/admin/tags" {{if eq .ActiveMenu "tags"}}class="on"{{end}}>标签管理</a>
+      <a href="/admin/dict" {{if eq .ActiveMenu "dict"}}class="on"{{end}}>字典管理</a>
+      <a href="/admin/llm" {{if eq .ActiveMenu "llm"}}class="on"{{end}}>大模型配置</a>
+      <a href="/admin/visits" {{if eq .ActiveMenu "visits"}}class="on"{{end}}>访问记录</a>
+      <a href="/admin/transfers" {{if eq .ActiveMenu "transfers"}}class="on"{{end}}>转存记录</a>
+      <a href="/admin/users" {{if eq .ActiveMenu "users"}}class="on"{{end}}>用户管理</a>
+      <a href="/admin/logs" {{if eq .ActiveMenu "logs"}}class="on"{{end}}>接口日志</a>
+      <a href="/admin/feedback" {{if eq .ActiveMenu "feedback"}}class="on"{{end}}>用户反馈</a>
+      <a href="/admin/banned" {{if eq .ActiveMenu "banned"}}class="on"{{end}}>屏蔽词</a>
+    </nav>
+    <div class="admin-side-foot">
+      <a href="/" target="_blank">前台首页</a>
+      <a href="/admin/password" {{if eq .ActiveMenu "password"}}style="color: var(--c-main); font-weight: 600;"{{end}}>修改密码</a>
+      <a href="/admin/logout">退出登录</a>
+    </div>
+  </aside>
+  <main class="admin-main">
+    {{if .Msg}}<p class="admin-msg ok">{{.Msg}}</p>{{end}}
+    {{if .Err}}<p class="admin-msg err">{{.Err}}</p>{{end}}
+{{template "content" .}}
+  </main>
+</div>
+</body>
+</html>{{end}}

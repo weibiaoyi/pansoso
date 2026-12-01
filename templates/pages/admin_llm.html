@@ -1,0 +1,67 @@
+{{define "content"}}
+<div class="admin">
+  <div class="admin-bar"><h1>大模型配置</h1></div>
+  <p class="muted">接入硅基流动（OpenAI 兼容接口），用于「资源管理 → 编辑资源」一键生成 SEO 信息与分类建议。生成结果仅回填表单预览，人工确认后随表单保存生效。API Key 存于数据库，此处仅脱敏显示。</p>
+
+  <div class="admin-card">
+    <h2>{{if .Cfg}}修改配置{{else}}初始配置{{end}}</h2>
+    <form method="post" action="/admin/llm/save" class="edit-form">
+      <label>API 地址<input type="url" name="api_base" maxlength="255"
+        value="{{if .Cfg}}{{.Cfg.APIBase}}{{else}}https://api.siliconflow.cn/v1{{end}}"></label>
+      <label>API Key<input type="password" name="api_key" maxlength="255" autocomplete="new-password"
+        placeholder="{{if .KeyMasked}}已保存 {{.KeyMasked}}，留空保持不变{{else}}在硅基流动控制台「API 密钥」页创建{{end}}"></label>
+      <div class="edit-grid cols3">
+        <label>模型名<input type="text" name="model" maxlength="100"
+          value="{{if .Cfg}}{{.Cfg.Model}}{{else}}Qwen/Qwen2.5-7B-Instruct{{end}}" placeholder="如：Qwen/Qwen2.5-72B-Instruct"></label>
+        <label>温度（0-2，越低越稳定）<input type="number" name="temperature" step="0.1" min="0" max="2"
+          value="{{if .Cfg}}{{.Cfg.Temperature}}{{else}}0.3{{end}}"></label>
+        <label>状态<select name="status">
+          <option value="1" {{if .Cfg}}{{if eq .Cfg.Status 1}}selected{{end}}{{end}}>启用</option>
+          <option value="0" {{if .Cfg}}{{if eq .Cfg.Status 0}}selected{{end}}{{else}}selected{{end}}>停用</option>
+        </select></label>
+      </div>
+      <div class="edit-grid cols2">
+        <label>超时（秒，5-300）<input type="number" name="timeout_sec" min="5" max="300"
+          value="{{if .Cfg}}{{.Cfg.TimeoutSec}}{{else}}60{{end}}"></label>
+        <label>单次最大 Token（128-8192）<input type="number" name="max_tokens" min="128" max="8192"
+          value="{{if .Cfg}}{{.Cfg.MaxTokens}}{{else}}1024{{end}}"></label>
+      </div>
+      <div class="form-ops">
+        <button type="submit">保存</button>
+        <button type="button" id="llmTestBtn" class="btn-plain">测试连接</button>
+        <span id="llmTestResult" class="muted"></span>
+      </div>
+    </form>
+  </div>
+
+  <div class="admin-card">
+    <h2>使用说明</h2>
+    <p class="muted">1. 在硅基流动控制台（cloud.siliconflow.cn）创建 API 密钥并充值；2. 填写上方配置，点「测试连接」验证通过后保存并启用；3. 进入 资源管理 → 编辑资源，在「SEO 设置」区点「AI 生成」，检查回填的 SEO 信息、分类与标签后保存。</p>
+    <p class="muted">模型选择建议：JSON 输出稳定性优先选 Qwen2.5-72B-Instruct 等较大参数模型；小模型便宜但偶尔输出格式异常（已做容错与重试）。测试连接与每次生成都会消耗少量 token。</p>
+    <p class="muted">配置完成后可前往 <a href="/admin/llm/batch">AI 批量生成</a> 为存量资源批量生成 SEO 信息。</p>
+  </div>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('llmTestBtn');
+  if (!btn) return;
+  var out = document.getElementById('llmTestResult');
+  btn.addEventListener('click', function () {
+    var body = new URLSearchParams(new FormData(btn.closest('form')));
+    btn.disabled = true; btn.textContent = '测试中…';
+    out.textContent = '正在请求，约需数秒…'; out.className = 'muted';
+    fetch('/admin/llm/test', { method: 'POST', body: body })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        out.textContent = j.msg;
+        out.className = j.ok ? 'admin-msg ok' : 'admin-msg err';
+      })
+      .catch(function () {
+        out.textContent = '请求失败，请稍后再试';
+        out.className = 'admin-msg err';
+      })
+      .finally(function () { btn.disabled = false; btn.textContent = '测试连接'; });
+  });
+})();
+</script>
+{{end}}

@@ -1,0 +1,207 @@
+{{define "content"}}
+<div class="admin">
+  <div class="admin-bar">
+    <h1>资源管理</h1>
+    <div class="admin-links">
+      <a href="/admin/llm/batch">AI 批量生成</a>
+      <a class="btn-new" href="/admin/resources/new">＋ 新增资源</a>
+    </div>
+  </div>
+  <form class="filter" method="get" action="/admin/resources">
+    <input type="search" name="q" value="{{.Q}}" placeholder="标题搜索">
+    <select name="status">
+      <option value="">全部状态</option>
+      <option value="1" {{if eq .StatusQ "1"}}selected{{end}}>正常</option>
+      <option value="2" {{if eq .StatusQ "2"}}selected{{end}}>待审核</option>
+      <option value="0" {{if eq .StatusQ "0"}}selected{{end}}>下架</option>
+      <option value="-1" {{if eq .StatusQ "-1"}}selected{{end}}>死链</option>
+    </select>
+    <select name="cat">
+      <option value="">全部分类</option>
+      {{$cur := .CatID}}
+      {{range .Cats}}<option value="{{.ID}}" {{if eq .ID $cur}}selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+    <button>筛选</button>
+  </form>
+  {{if .Rows}}
+  <div class="list-ops">
+    <label class="check-all"><input type="checkbox" id="checkAll"> 全选本页</label>
+    <span class="muted">已选 <b id="selCount">0</b> 条</span>
+    <button type="button" id="selAiBtn" disabled>AI 生成选中 SEO</button>
+    <span id="selAiMsg" class="muted"></span>
+  </div>
+  <div class="progress" id="selProgress" style="display:none"><div id="selProgressBar"></div></div>
+  <table class="admin-table">
+    <tr><th style="width:26px"></th><th>ID</th><th>标题</th><th>分类</th><th>状态</th><th>浏览</th><th>转存</th><th>更新时间</th><th>SEO</th><th>操作</th></tr>
+    {{range .Rows}}
+    <tr>
+      <td><input type="checkbox" class="row-check" name="ids" value="{{.ID}}"></td>
+      <td>{{.ID}}</td>
+      <td class="t-title"><a href="/doc/{{.ID}}.html" target="_blank">{{.Title}}</a></td>
+      <td class="cat-cell">
+        <form method="post" action="/admin/resources/cat/{{.ID}}">
+          <select name="cat_id" onchange="this.form.submit()" title="选择后立即修改分类">
+            <option value="0">未分类</option>
+            {{$cat := .CategoryID}}
+            {{range $.Cats}}<option value="{{.ID}}" {{if eq .ID $cat}}selected{{end}}>{{.Name}}</option>{{end}}
+          </select>
+        </form>
+      </td>
+      <td>{{if eq .Status 1}}<span class="ok">正常</span>{{else if eq .Status 2}}<span class="wait">待审核</span>{{else if eq .Status 0}}<span class="off">下架</span>{{else}}<span class="dead">死链</span>{{end}}</td>
+      <td>{{.ViewCount}}</td>
+      <td><a href="/admin/transfers?rid={{.ID}}" title="查看转存记录">{{.TransferCount}}</a></td>
+      <td>{{.UpdatedAt.Format "01-02 15:04"}}</td>
+      <td class="seo-cell">
+        {{if .SeoComplete}}<span class="ok">完整</span>
+        {{else if .SeoPartial}}<span class="wait">部分</span>
+        {{else}}<span class="dead">缺失</span>{{end}}
+        <div class="seo-pop">
+          <p><b>SEO 标题</b>{{if .SeoTitle}}{{.SeoTitle}}{{else}}未填写{{end}}</p>
+          <p><b>SEO 描述</b>{{if .SeoDescription}}{{.SeoDescription}}{{else}}未填写{{end}}</p>
+          <p><b>SEO 关键词</b>{{if .SeoKeywords}}{{.SeoKeywords}}{{else}}未填写{{end}}</p>
+        </div>
+      </td>
+      <td class="ops">
+        <button type="button" class="op-ai" data-id="{{.ID}}" title="AI 生成 SEO 并保存">AI</button>
+        <a class="op-edit" href="/admin/resources/edit/{{.ID}}?back={{$.ListQS | urlquery}}">编辑</a>
+        {{if eq .Status 2}}
+        <form method="post" action="/admin/resources/status/{{.ID}}"><input type="hidden" name="status" value="1"><button>通过上架</button></form>
+        <form method="post" action="/admin/resources/status/{{.ID}}"><input type="hidden" name="status" value="0"><button>驳回</button></form>
+        {{else if eq .Status 1}}
+        <form method="post" action="/admin/resources/status/{{.ID}}"><input type="hidden" name="status" value="0"><button>下架</button></form>
+        {{else}}
+        <form method="post" action="/admin/resources/status/{{.ID}}"><input type="hidden" name="status" value="1"><button>恢复</button></form>
+        {{end}}
+        <form method="post" action="/admin/resources/delete/{{.ID}}" onsubmit="return confirm('确认删除？')"><button class="danger">删除</button></form>
+      </td>
+    </tr>
+    {{end}}
+  </table>
+  {{else}}<p class="empty">没有符合条件的资源</p>{{end}}
+  {{template "admin_pagination" .}}
+</div>
+<script>
+(function () {
+  var checkAll = document.getElementById('checkAll');
+  var selCount = document.getElementById('selCount');
+  var selBtn = document.getElementById('selAiBtn');
+  var selMsg = document.getElementById('selAiMsg');
+  var selProgress = document.getElementById('selProgress');
+  var selBar = document.getElementById('selProgressBar');
+  var rowChecks = Array.prototype.slice.call(document.querySelectorAll('.row-check'));
+  var pollTimer = null;
+
+  function refreshSel() {
+    var n = rowChecks.filter(function (c) { return c.checked; }).length;
+    selCount.textContent = n;
+    selBtn.disabled = n === 0;
+  }
+  rowChecks.forEach(function (c) { c.addEventListener('change', refreshSel); });
+  if (checkAll) {
+    checkAll.addEventListener('change', function () {
+      rowChecks.forEach(function (c) { c.checked = checkAll.checked; });
+      refreshSel();
+    });
+  }
+
+  function setMsg(text, isErr) {
+    selMsg.textContent = text;
+    selMsg.className = isErr ? 'admin-msg err' : 'admin-msg ok';
+  }
+
+  function renderProgress(j) {
+    var total = j.total || 0, done = j.done || 0;
+    if (total <= 0) { selProgress.style.display = 'none'; return; }
+    selProgress.style.display = 'block';
+    selBar.style.width = Math.round(done * 100 / total) + '%';
+  }
+
+  function poll() {
+    fetch('/admin/llm/batch/status').then(function (r) { return r.json(); }).then(function (j) {
+      renderProgress(j);
+      if (j.running) {
+        setMsg('批量生成中：已处理 ' + (j.done || 0) + ' / ' + (j.total || 0) + '，成功 ' + (j.ok || 0) + '，失败 ' + (j.fail || 0), false);
+        pollTimer = setTimeout(poll, 2000);
+        return;
+      }
+      pollTimer = null;
+      if (j.total > 0 && j.done >= j.total) {
+        setMsg('批量完成：成功 ' + (j.ok || 0) + ' 条，失败 ' + (j.fail || 0) + ' 条，即将刷新…', (j.fail || 0) > 0);
+        setTimeout(function () { location.reload(); }, 1200);
+      }
+    }).catch(function () { pollTimer = setTimeout(poll, 5000); });
+  }
+
+  if (selBtn) {
+    selBtn.addEventListener('click', function () {
+      var ids = rowChecks.filter(function (c) { return c.checked; })
+        .map(function (c) { return c.value; });
+      if (!ids.length) return;
+      if (!confirm('确定为选中的 ' + ids.length + ' 条资源批量生成 SEO？任务在后台执行，本页显示进度。')) return;
+      var body = new URLSearchParams();
+      ids.forEach(function (id) { body.append('ids', id); });
+      selBtn.disabled = true; selBtn.textContent = '启动中…';
+      fetch('/admin/resources/aiseo-batch', { method: 'POST', body: body })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j.ok) { setMsg(j.msg, true); return; }
+          setMsg(j.msg, false);
+          if (pollTimer === null) poll();
+        })
+        .catch(function () { setMsg('请求失败，请稍后再试', true); })
+        .finally(function () { selBtn.disabled = false; selBtn.textContent = 'AI 生成选中 SEO'; refreshSel(); });
+    });
+  }
+
+  // 行内单条 AI 生成：直接落库，成功后原位刷新该行 SEO 徽章
+  Array.prototype.forEach.call(document.querySelectorAll('.op-ai'), function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-id');
+      btn.disabled = true; btn.textContent = '生成中…';
+      fetch('/admin/resources/aiseo/' + id, { method: 'POST' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j.ok) {
+            btn.textContent = '失败'; btn.title = j.msg;
+            alert('AI 生成失败：' + j.msg);
+            setTimeout(function () { btn.disabled = false; btn.textContent = 'AI'; btn.title = 'AI 生成 SEO 并保存'; }, 1500);
+            return;
+          }
+          var d = j.data || {};
+          var tr = btn.closest('tr');
+          var cell = tr && tr.querySelector('.seo-cell');
+          if (cell) {
+            cell.innerHTML = '';
+            var full = d.seo_title && d.seo_description && d.seo_keywords;
+            var badge = document.createElement('span');
+            badge.className = full ? 'ok' : 'wait';
+            badge.textContent = full ? '完整' : '部分';
+            cell.appendChild(badge);
+            var pop = document.createElement('div');
+            pop.className = 'seo-pop';
+            [['SEO 标题', d.seo_title], ['SEO 描述', d.seo_description], ['SEO 关键词', d.seo_keywords]].forEach(function (p) {
+              var el = document.createElement('p');
+              var b = document.createElement('b');
+              b.textContent = p[0];
+              el.appendChild(b);
+              el.appendChild(document.createTextNode(p[1] || '未填写'));
+              pop.appendChild(el);
+            });
+            cell.appendChild(pop);
+          }
+          btn.textContent = '已生成';
+        })
+        .catch(function () {
+          btn.textContent = '失败';
+          setTimeout(function () { btn.disabled = false; btn.textContent = 'AI'; }, 1500);
+        });
+    });
+  });
+
+  // 刷新页面后若后台批量任务仍在执行，恢复进度显示
+  fetch('/admin/llm/batch/status').then(function (r) { return r.json(); }).then(function (j) {
+    if (j.running && pollTimer === null) poll();
+  }).catch(function () {});
+})();
+</script>
+{{end}}

@@ -1,0 +1,53 @@
+{{define "content"}}
+<div class="admin">
+  <div class="admin-bar"><h1>字典管理</h1></div>
+  <p class="muted">先维护字典类型（如：网盘类型 pan_type），点击「字典项」进入第二级维护该类型的字典项。</p>
+
+  <div class="admin-card">
+    <h2>新增字典类型</h2>
+    <form method="post" action="/admin/dict/save" class="cat-form">
+      <input type="hidden" name="id" value="0">
+      <input type="hidden" name="page" value="{{.Page}}">
+      <div class="cat-grid">
+        <label>字典名称<input type="text" name="name" required placeholder="如：网盘类型"></label>
+        <label>字典类型键<input type="text" name="type" required pattern="[a-z][a-z0-9_]*" placeholder="如：pan_type"></label>
+        <label>状态<select name="status"><option value="1">正常</option><option value="0">停用</option></select></label>
+      </div>
+      <div class="cat-grid">
+        <label>备注<input type="text" name="remark" placeholder="用途说明（可选）"></label>
+      </div>
+      <button type="submit">新增</button>
+    </form>
+  </div>
+
+  {{range .Types}}
+  <div class="admin-card">
+    <form method="post" action="/admin/dict/save" class="cat-form">
+      <input type="hidden" name="id" value="{{.ID}}">
+      <input type="hidden" name="page" value="{{$.Page}}">
+      <div class="cat-grid">
+        <label>字典名称<input type="text" name="name" value="{{.Name}}" required></label>
+        <label>字典类型键<input type="text" name="type" value="{{.Type}}" required pattern="[a-z][a-z0-9_]*"></label>
+        <label>状态<select name="status">
+          <option value="1" {{if eq .Status 1}}selected{{end}}>正常</option>
+          <option value="0" {{if eq .Status 0}}selected{{end}}>停用</option>
+        </select></label>
+      </div>
+      <div class="cat-grid">
+        <label>备注<input type="text" name="remark" value="{{.Remark}}"></label>
+      </div>
+      <div class="cat-ops">
+        <span class="muted">字典项：{{.ItemCount}} 个</span>
+        <span>
+          <a class="op-edit" href="/admin/dict/data/{{.Type}}">字典项管理</a>
+          <button type="submit">保存</button>
+          <button type="submit" class="danger" formaction="/admin/dict/delete/{{.ID}}" formnovalidate
+            onclick="return confirm('确认删除字典「{{.Name}}」？其下 {{.ItemCount}} 个字典项将一并删除')">删除</button>
+        </span>
+      </div>
+    </form>
+  </div>
+  {{else}}<p class="empty">还没有字典类型，先在上方新增</p>{{end}}
+  {{template "admin_pagination" .}}
+</div>
+{{end}}

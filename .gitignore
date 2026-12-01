@@ -1,0 +1,11 @@
+bin/
+*.exe
+*.bak
+.env
+deploy/env.prod.ps1
+pansoso-linux
+deploy/dist/
+*.log
+.idea/
+cookies.txt
+.trae-html-share-packages/

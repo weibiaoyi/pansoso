@@ -1,0 +1,120 @@
+{{define "content"}}
+{{template "breadcrumb" .}}
+{{if .Msg}}<div class="flash flash-ok">{{.Msg}}</div>{{end}}
+
+<div class="detail-layout">
+  <!-- 主内容 -->
+  <article class="detail">
+    <div class="detail-title-row">
+      {{if .PanType}}<span class="pan-badge">{{.PanType}}</span>{{end}}
+      <h1>{{.Res.Title}}</h1>
+    </div>
+
+    <div class="meta-grid">
+      {{if .Res.PublishDate}}<div class="meta-cell"><span class="meta-k">分享时间</span><span class="meta-v">{{.Res.PublishDate.Format "2006-01-02"}}</span></div>{{end}}
+      <div class="meta-cell"><span class="meta-k">入库时间</span><span class="meta-v">{{.Res.CreatedAt.Format "2006-01-02 15:04"}}</span></div>
+      {{if .Res.ShareUser}}<div class="meta-cell"><span class="meta-k">分享用户</span><span class="meta-v">{{.Res.ShareUser}}</span></div>{{end}}
+      {{if .Res.FileSize}}<div class="meta-cell"><span class="meta-k">资源大小</span><span class="meta-v">{{.Res.FileSize}}</span></div>{{end}}
+      <div class="meta-cell"><span class="meta-k">资源类型</span><span class="meta-v">{{.PanType}}</span></div>
+      <div class="meta-cell"><span class="meta-k">浏览次数</span><span class="meta-v">{{.Res.ViewCount}}</span></div>
+    </div>
+
+    {{if .ResTags}}
+    <div class="detail-tags">
+      {{range .ResTags}}<a class="tag" href="/tag/{{.}}">{{.}}</a>{{end}}
+    </div>
+    {{end}}
+
+    {{if .Files}}
+    <section class="file-list">
+      <h2 class="block-title">文件清单 <span class="muted">（{{len .Files}} 项）</span></h2>
+      <ul>
+        {{range .Files}}
+        <li>
+          <span class="file-ico">{{if .IsDir}}📁{{else}}📄{{end}}</span>
+          <span class="file-name">{{.Name}}</span>
+          {{if .Size}}<span class="file-size">{{.Size}}</span>{{end}}
+        </li>
+        {{end}}
+      </ul>
+    </section>
+    {{end}}
+
+    {{if .Res.Summary}}<p class="summary">{{.Res.Summary}}</p>{{end}}
+    {{if .Res.Content}}<div class="content">{{.Res.Content}}</div>{{end}}
+
+    <div class="download" id="panLink" data-id="{{.Res.ID}}" data-link="{{.Res.LinkURL}}" data-code="{{.Res.LinkCode}}">
+      <div class="dl-left">
+        <a class="btn" href="/go/{{.Res.ID}}" rel="nofollow noopener" target="_blank">进入网盘</a>
+        <button class="btn-ghost js-copy" type="button">复制链接</button>
+        <button class="btn-ghost js-share" type="button">分享资源</button>
+        <form method="post" action="/favorite/{{.Res.ID}}" class="inline-form">
+          {{if .IsFav}}<button class="btn-ghost fav-on" type="submit">★ 已收藏</button>
+          {{else}}<button class="btn-ghost" type="submit">☆ 收藏</button>{{end}}
+        </form>
+        {{if .Res.LinkCode}}<span class="code">提取码：<b>{{.Res.LinkCode}}</b></span>{{end}}
+      </div>
+      <div class="qr-box">
+        <div id="qrcode" class="qr-canvas" aria-label="扫码获取资源"></div>
+        <span class="qr-tip">扫码获取资源</span>
+      </div>
+    </div>
+
+    <div class="feedback-box">
+      <div class="fb-head">
+        <span class="fb-ico">🛡️</span>
+        <span>链接失效、提取码错误？欢迎反馈，帮助我们及时修复。</span>
+      </div>
+      {{if .User}}
+      <form method="post" action="/feedback" class="fb-form">
+        <input type="hidden" name="resource_id" value="{{.Res.ID}}">
+        <select name="type">
+          <option value="1">链接失效</option>
+          <option value="2">提取码错误</option>
+          <option value="3">其他问题</option>
+        </select>
+        <input type="text" name="note" maxlength="500" placeholder="补充说明（可选）">
+        <button type="submit">反馈问题</button>
+      </form>
+      {{else}}
+      <a class="fb-login" href="/login?next=/doc/{{.Res.ID}}.html">登录后反馈</a>
+      {{end}}
+    </div>
+
+    <p class="disclaimer">本站资源由网友分享，仅供学习交流。如发现内容侵权或违规，请联系站点管理员处理。</p>
+  </article>
+
+  <!-- 侧栏 -->
+  <aside class="detail-side">
+    <section class="side-card">
+      <h2 class="block-title">安全提醒</h2>
+      <ul class="safe-list">
+        <li>下载前请核对文件名与资源大小</li>
+        <li>谨防任何形式的钓鱼与诈骗</li>
+        <li>打开下载文件前建议先进行病毒扫描</li>
+        <li>请勿在网盘内输入任何账号密码</li>
+      </ul>
+    </section>
+    {{if .Latest}}
+    <section class="side-card">
+      <h2 class="block-title">最新资源</h2>
+      <ul class="res-list">{{range .Latest}}{{template "resource-card" .}}{{end}}</ul>
+    </section>
+    {{end}}
+  </aside>
+</div>
+
+{{if .Related}}
+<section class="panel">
+  <h2 class="panel-title">相关推荐</h2>
+  <ul class="res-list">{{range .Related}}{{template "resource-card" .}}{{end}}</ul>
+</section>
+{{end}}
+
+{{if .SameSource}}
+<section class="panel">
+  <h2 class="panel-title">同来源资源</h2>
+  <ul class="res-list">{{range .SameSource}}{{template "resource-card" .}}{{end}}</ul>
+</section>
+{{end}}
+{{end}}

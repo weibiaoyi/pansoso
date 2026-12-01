@@ -1,0 +1,42 @@
+{{define "content"}}
+<div class="admin">
+  <div class="admin-bar"><h1>用户管理</h1></div>
+  <form class="filter" method="get" action="/admin/users">
+    <input type="search" name="q" value="{{.Q}}" placeholder="用户名搜索">
+    <select name="status">
+      <option value="">全部状态</option>
+      <option value="1" {{if eq .StatusQ "1"}}selected{{end}}>正常</option>
+      <option value="0" {{if eq .StatusQ "0"}}selected{{end}}>禁用</option>
+    </select>
+    <button>筛选</button>
+  </form>
+  {{if .Rows}}
+  <table class="admin-table">
+    <tr><th>ID</th><th>用户名</th><th>状态</th><th>投稿数</th><th>收藏数</th><th>注册时间</th><th>操作</th></tr>
+    {{range .Rows}}
+    <tr>
+      <td>{{.ID}}</td>
+      <td class="t-title">{{.Username}}</td>
+      <td>{{if eq .Status 1}}<span class="ok">正常</span>{{else}}<span class="off">禁用</span>{{end}}</td>
+      <td>{{.SubmitCount}}</td>
+      <td>{{.FavCount}}</td>
+      <td>{{.CreatedAt}}</td>
+      <td class="ops">
+        {{if eq .Status 1}}
+        <form method="post" action="/admin/users/status/{{.ID}}"
+          onsubmit="return confirm('确认禁用「{{.Username}}」？禁用后该用户立即下线且无法登录')">
+          <input type="hidden" name="status" value="0"><button class="danger">禁用</button>
+        </form>
+        {{else}}
+        <form method="post" action="/admin/users/status/{{.ID}}">
+          <input type="hidden" name="status" value="1"><button>启用</button>
+        </form>
+        {{end}}
+      </td>
+    </tr>
+    {{end}}
+  </table>
+  {{else}}<p class="empty">没有符合条件的用户</p>{{end}}
+  {{template "admin_pagination" .}}
+</div>
+{{end}}

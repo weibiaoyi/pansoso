@@ -1,0 +1,18 @@
+{{define "content"}}
+{{template "searchbar" .}}
+{{template "breadcrumb" .}}
+<div class="page-head">
+  <h1>{{.Tag.Name}}相关资源</h1>
+  <p class="muted">共 {{.Total}} 条</p>
+</div>
+{{if .List}}
+<ul class="res-list">{{range .List}}{{template "resource-card" .}}{{end}}</ul>
+{{else}}<p class="empty">该标签下暂无资源</p>{{end}}
+{{if gt .TotalPages 1}}
+<nav class="pagination">
+  {{if gt .Page 1}}<a href="/tag/{{.Tag.Name}}/page/{{sub .Page 1}}">上一页</a>{{end}}
+  <span class="cur">{{.Page}} / {{.TotalPages}}</span>
+  {{if lt .Page .TotalPages}}<a href="/tag/{{.Tag.Name}}/page/{{add .Page 1}}">下一页</a>{{end}}
+</nav>
+{{end}}
+{{end}}

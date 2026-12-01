@@ -1,0 +1,6 @@
+{{define "resource-card"}}
+<li class="res-item">
+  <a class="res-title" href="/doc/{{.ID}}.html" title="{{.Title}}">{{.Title}}</a>
+  {{if .PublishDate}}<span class="res-date">{{.PublishDate.Format "01-02"}}</span>{{end}}
+</li>
+{{end}}

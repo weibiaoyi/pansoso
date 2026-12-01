@@ -1,0 +1,25 @@
+{{define "content"}}
+<div class="admin">
+  <div class="admin-bar"><h1>访问记录</h1></div>
+  {{if .Rid}}<p class="muted">资源 ID {{.Rid}} 的访问记录 · <a href="/admin/visits">查看全部</a></p>{{end}}
+  <form class="filter" method="get" action="/admin/visits">
+    <input type="search" name="q" value="{{.Q}}" placeholder="资源标题搜索">
+    <button>筛选</button>
+  </form>
+  {{if .Rows}}
+  <table class="admin-table">
+    <tr><th>ID</th><th>资源</th><th>用户</th><th>IP</th><th>时间</th></tr>
+    {{range .Rows}}
+    <tr>
+      <td>{{.ID}}</td>
+      <td class="t-title"><a href="/doc/{{.ResourceID}}.html" target="_blank">{{.ResTitle}}</a></td>
+      <td>{{if .Username}}{{.Username}}{{else}}<span class="muted">匿名</span>{{end}}</td>
+      <td>{{.IP}}</td>
+      <td>{{.CreatedAt}}</td>
+    </tr>
+    {{end}}
+  </table>
+  {{else}}<p class="empty">暂无访问记录</p>{{end}}
+  {{template "admin_pagination" .}}
+</div>
+{{end}}
