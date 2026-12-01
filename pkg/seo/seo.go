@@ -17,6 +17,11 @@ type SeoData struct {
 	Robots      string
 	Canonical   string
 	Schema      template.JS // 声明为 template.JS，避免 html/template 在 script 上下文里二次转义成字符串
+
+	// Open Graph（社交分享卡片），仅详情页填充，零值时模板不输出
+	OGTitle       string
+	OGDescription string
+	OGType        string
 }
 
 var siteName, siteURL string
@@ -136,6 +141,9 @@ func Detail(r *model.Resource, catName string) SeoData {
 	title := r.SeoTitle
 	if title == "" {
 		title = fmt.Sprintf("%s - %s", r.Title, siteName)
+	} else if !strings.Contains(title, siteName) {
+		// 自定义 SEO 标题补站名后缀：品牌词随长尾页累积，已含站名则不重复追加
+		title += " - " + siteName
 	}
 	desc := r.SeoDescription
 	if desc == "" {
@@ -164,7 +172,17 @@ func Detail(r *model.Resource, catName string) SeoData {
 	}
 	schema, _ := json.Marshal(m)
 
-	return SeoData{Title: title, Description: desc, Keywords: kw, Robots: "index,follow", Canonical: canonical, Schema: template.JS(schema)}
+	return SeoData{
+		Title:         title,
+		Description:   desc,
+		Keywords:      kw,
+		Robots:        "index,follow",
+		Canonical:     canonical,
+		Schema:        template.JS(schema),
+		OGTitle:       title,
+		OGDescription: desc,
+		OGType:        "article",
+	}
 }
 
 // Search 搜索结果页：noindex,follow，避免动态搜索稀释权重

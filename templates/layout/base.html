@@ -9,7 +9,13 @@
 <meta name="robots" content="{{.Seo.Robots}}">
 {{if baiduVcode}}<meta name="baidu-site-verification" content="{{baiduVcode}}" />{{end}}
 <link rel="canonical" href="{{.Seo.Canonical}}">
-{{if .Seo.Schema}}<script type="application/ld+json">{{.Seo.Schema}}</script>{{end}}
+{{if .Seo.OGTitle}}<meta property="og:type" content="{{.Seo.OGType}}">
+<meta property="og:title" content="{{.Seo.OGTitle}}">
+<meta property="og:description" content="{{.Seo.OGDescription}}">
+<meta property="og:url" content="{{.Seo.Canonical}}">
+<meta property="og:site_name" content="{{.SiteName}}">
+{{end}}{{if .Seo.Schema}}<script type="application/ld+json">{{.Seo.Schema}}</script>{{end}}
+<link rel="alternate" type="application/rss+xml" title="{{.SiteName}}" href="/feed.xml">
 <link rel="stylesheet" href="/static/css/style.css">
 <script>/* 主题前置：避免刷新闪烁 */(function(){try{var t=localStorage.getItem('pansoso-theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
 </head>

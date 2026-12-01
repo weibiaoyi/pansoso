@@ -11,14 +11,20 @@ import (
 
 // Home 首页：热门搜索词 chips + 各分类最新 12 条分块（3 列网格）+ 热门榜 + 热门标签
 func (a *App) Home(c *gin.Context) {
+	tags := service.ListTopTags(20)
+	hotSearch := tags
+	if len(hotSearch) > 10 {
+		hotSearch = hotSearch[:10]
+	}
 	data := PageData{
-		SiteName: a.cfg.SiteName,
-		Seo:      seo.Home(),
-		Nav:      homeNav(),
-		Blocks:   service.HomeBlocks(6),
-		Hot:      service.Hot(10),
-		Tags:     service.ListTopTags(20),
-		User:     a.userName(c),
+		SiteName:  a.cfg.SiteName,
+		Seo:       seo.Home(),
+		Nav:       homeNav(),
+		Blocks:    service.HomeBlocks(6),
+		Hot:       service.Hot(10),
+		Tags:      tags,
+		HotSearch: hotSearch,
+		User:      a.userName(c),
 	}
 	a.r.Render(c, http.StatusOK, "index", data)
 }

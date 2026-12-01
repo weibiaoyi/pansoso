@@ -366,6 +366,15 @@ type SitemapRow struct {
 	UpdatedAt time.Time
 }
 
+// SitemapMeta 已发布资源总数 + 最大更新时间（sitemap index 计算 shard 数与 lastmod）
+func SitemapMeta() (count int, lastmod time.Time, ok bool) {
+	var t sql.NullTime
+	if err := DB.QueryRow("SELECT COUNT(*), MAX(updated_at) FROM resource WHERE status = 1").Scan(&count, &t); err != nil || !t.Valid {
+		return count, time.Time{}, false
+	}
+	return count, t.Time, true
+}
+
 // SitemapRows sitemap 分片（每片 ≤10000 URL）
 func SitemapRows(offset, limit int) ([]SitemapRow, error) {
 	rows, err := DB.Query("SELECT id, updated_at FROM resource WHERE status = 1 ORDER BY id LIMIT ? OFFSET ?", limit, offset)

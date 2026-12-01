@@ -11,6 +11,12 @@
   <div class="chip-row">
     {{range .Nav}}<a class="chip" href="/category/{{.Slug}}">{{.Name}}</a>{{end}}
   </div>
+  {{if .HotSearch}}
+  <div class="chip-row hot-search">
+    <span class="chip-label">热门搜索</span>
+    {{range .HotSearch}}<a class="chip" href="/search?q={{.Name}}">{{.Name}}</a>{{end}}
+  </div>
+  {{end}}
 </section>
 
 <div class="cat-grid">

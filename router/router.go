@@ -14,29 +14,38 @@ func Setup(a *handler.App, static http.FileSystem) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery())
 
-	// 静态资源（嵌入二进制）
+	// 静态资源（嵌入二进制；StaticFS 内部已同时注册 GET/HEAD）
 	r.StaticFS("/static", static)
 
+	// page 页面路由成对注册 GET/HEAD：Gin 不自动把 HEAD 映射到 GET 路由，
+	// 漏注册会让 HEAD 探测/监控/SEO 工具全站误报 404。
+	// 必须走原生 HEAD 注册而非中间件改写 Method，net/http 才会按规范丢弃 HEAD 响应体
+	page := func(path string, h gin.HandlerFunc) {
+		r.GET(path, h)
+		r.HEAD(path, h)
+	}
+
 	// 页面路由
-	r.GET("/", a.Home)
-	r.GET("/category/:slug", a.Category)
-	r.GET("/category/:slug/page/:page", a.Category)
-	r.GET("/tag/:name", a.Tag)
-	r.GET("/tag/:name/page/:page", a.Tag)
-	r.GET("/tags", a.Tags)
-	r.GET("/tags/page/:page", a.Tags)
-	r.GET("/doc/:id", a.Detail)
-	r.GET("/search", a.Search)
-	r.GET("/sitemap.xml", a.SitemapIndex)
-	r.GET("/sitemap/:n", a.SitemapPage)
-	r.GET("/robots.txt", a.Robots)
+	page("/", a.Home)
+	page("/category/:slug", a.Category)
+	page("/category/:slug/page/:page", a.Category)
+	page("/tag/:name", a.Tag)
+	page("/tag/:name/page/:page", a.Tag)
+	page("/tags", a.Tags)
+	page("/tags/page/:page", a.Tags)
+	page("/doc/:id", a.Detail)
+	page("/search", a.Search)
+	page("/sitemap.xml", a.SitemapIndex)
+	page("/sitemap/:n", a.SitemapPage)
+	page("/robots.txt", a.Robots)
+	page("/feed.xml", a.RSS)
 
 	// 法律条款页（footer 链接入站）
-	r.GET("/disclaimer", a.Disclaimer)
-	r.GET("/privacy", a.Privacy)
+	page("/disclaimer", a.Disclaimer)
+	page("/privacy", a.Privacy)
 
 	// 屏蔽词（匿名提交，滑块验证码防机器）
-	r.GET("/banned", a.BannedPage)
+	page("/banned", a.BannedPage)
 	r.POST("/banned", a.BannedPost)
 	r.GET("/captcha/new", a.CaptchaNew)
 	r.GET("/captcha/bg", a.CaptchaBG)
@@ -47,21 +56,23 @@ func Setup(a *handler.App, static http.FileSystem) *gin.Engine {
 	r.POST("/api/link-status", a.LinkStatus)
 
 	// 转存打点：进入网盘跳转 + 复制链接 beacon（均匿名可触发）
-	r.GET("/go/:id", a.GoLink)
+	page("/go/:id", a.GoLink)
 	r.POST("/api/transfer/:id", a.TransferBeacon)
 
 	// 前台用户（登录/注册/收藏/反馈/投稿）
-	r.GET("/login", a.LoginPage)
+	page("/login", a.LoginPage)
 	r.POST("/login", a.LoginPost)
-	r.GET("/register", a.RegisterPage)
+	page("/register", a.RegisterPage)
 	r.POST("/register", a.RegisterPost)
 	r.GET("/logout", a.Logout)
 	user := r.Group("/", a.UserAuth())
 	{
 		user.GET("/favorites", a.FavoritesPage)
+		user.HEAD("/favorites", a.FavoritesPage)
 		user.POST("/favorite/:id", a.FavoriteToggle)
 		user.POST("/feedback", a.FeedbackPost)
 		user.GET("/submit", a.SubmitPage)
+		user.HEAD("/submit", a.SubmitPage)
 		user.POST("/submit", a.SubmitPost)
 	}
 

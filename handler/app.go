@@ -67,9 +67,10 @@ type PageData struct {
 	Err  string // 表单错误提示
 
 	// 首页
-	Blocks []service.CategoryBlock
-	Hot    []model.ListItem
-	Tags   []model.Tag
+	Blocks    []service.CategoryBlock
+	Hot       []model.ListItem
+	Tags      []model.Tag
+	HotSearch []model.Tag // 搜索框下方热门搜索直达（取 Tags 前 10，点击进 /search）
 
 	// 标签索引页（/tags）
 	TagList []model.Tag // 全部标签（当前页）
