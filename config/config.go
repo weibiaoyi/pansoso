@@ -11,6 +11,8 @@ type Config struct {
 	IngestToken string // 爬虫提交接口共享 token
 	AdminUser   string
 	AdminPass   string
+	BaiduHM     string // 百度统计 hm.js 站点 ID，空=不加载统计脚本
+	BaiduVcode  string // 百度站长平台站点验证码（codeva-xxx），空=不输出验证 meta
 }
 
 func Load() *Config {
@@ -22,6 +24,8 @@ func Load() *Config {
 		IngestToken: getenv("PANSOSO_INGEST_TOKEN", "dev-token-change-me"),
 		AdminUser:   getenv("PANSOSO_ADMIN_USER", "admin"),
 		AdminPass:   getenv("PANSOSO_ADMIN_PASS", "admin123"),
+		BaiduHM:     getenv("PANSOSO_BAIDU_HM", ""),
+		BaiduVcode:  getenv("PANSOSO_BAIDU_VCODE", ""),
 	}
 }
 

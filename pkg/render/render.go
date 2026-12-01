@@ -1,9 +1,9 @@
 package render
 
 import (
-	"embed"
 	"fmt"
 	"html/template"
+	"io/fs"
 	"log"
 
 	"github.com/gin-gonic/gin"
@@ -13,6 +13,12 @@ import (
 type Renderer struct {
 	sets map[string]*template.Template
 }
+
+// 站点级可选注入（百度统计/站长验证码），空值时模板不输出对应标签
+var (
+	baiduHM    string
+	baiduVcode string
+)
 
 var pages = []string{
 	"index", "category", "tag", "tags", "detail", "search", "404",
@@ -31,6 +37,9 @@ var adminPages = []string{
 var funcs = template.FuncMap{
 	"add": func(a, b int) int { return a + b },
 	"sub": func(a, b int) int { return a - b },
+	// baiduHM / baiduVcode 站点级可选配置：未配置时返回空串，模板用 {{if}} 判空决定是否输出
+	"baiduHM":    func() string { return baiduHM },
+	"baiduVcode": func() string { return baiduVcode },
 	// pages 分页页码窗口：总数 ≤7 全列；否则列出首尾页与当前页 ±1，0 表示省略号占位
 	"pages": func(page, total int) []int {
 		if total <= 0 {
@@ -74,10 +83,11 @@ var funcs = template.FuncMap{
 	},
 }
 
-func New(fs embed.FS) *Renderer {
+func New(fsys fs.FS, hmKey, vcode string) *Renderer {
+	baiduHM, baiduVcode = hmKey, vcode
 	r := &Renderer{sets: make(map[string]*template.Template, len(pages)+len(adminPages))}
 	parse := func(page, layout string) {
-		t, err := template.New(page).Funcs(funcs).ParseFS(fs,
+		t, err := template.New(page).Funcs(funcs).ParseFS(fsys,
 			"templates/layout/"+layout,
 			"templates/partials/*.html",
 			"templates/pages/"+page+".html",

@@ -1,4 +1,4 @@
-/* 盘搜搜 · 参考「伏羲盘」视觉：teal 主色 / 顶栏 / 大搜索胶囊 / 分类chips / 三列卡片网格；亮暗双主题 */
+/* 盘搜搜 · 全站视觉规范：teal 主色 / 顶栏 / 大搜索胶囊 / 分类chips / 三列卡片网格；亮暗双主题 */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 :root {
   --c-main: #2ca6a6;

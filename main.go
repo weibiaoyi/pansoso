@@ -28,7 +28,7 @@ func main() {
 	model.EnsureAdmin(cfg.AdminUser, cfg.AdminPass)
 	seo.Configure(cfg.SiteName, cfg.SiteURL)
 
-	r := render.New(templateFS)
+	r := render.New(templateFS, cfg.BaiduHM, cfg.BaiduVcode)
 	app := handler.NewApp(cfg, r)
 
 	static, err := fs.Sub(staticFS, "static")

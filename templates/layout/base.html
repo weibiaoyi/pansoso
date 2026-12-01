@@ -7,7 +7,7 @@
 <meta name="description" content="{{.Seo.Description}}">
 <meta name="keywords" content="{{.Seo.Keywords}}">
 <meta name="robots" content="{{.Seo.Robots}}">
-<meta name="baidu-site-verification" content="codeva-94FcPR2Cpj" />
+{{if baiduVcode}}<meta name="baidu-site-verification" content="{{baiduVcode}}" />{{end}}
 <link rel="canonical" href="{{.Seo.Canonical}}">
 {{if .Seo.Schema}}<script type="application/ld+json">{{.Seo.Schema}}</script>{{end}}
 <link rel="stylesheet" href="/static/css/style.css">
@@ -25,14 +25,16 @@
 </a>
 <script src="/static/js/qrcode.min.js"></script>
 <script src="/static/js/common.js"></script>
+{{if baiduHM}}
 <script>
   var _hmt = _hmt || [];
   (function() {
     var hm = document.createElement("script");
-    hm.src = "https://hm.baidu.com/hm.js?c08a095902d408b0cb8a4e70eebb01b9";
+    hm.src = "https://hm.baidu.com/hm.js?{{baiduHM}}";
     var s = document.getElementsByTagName("script")[0];
     s.parentNode.insertBefore(hm, s);
   })();
 </script>
+{{end}}
 </body>
 </html>{{end}}
